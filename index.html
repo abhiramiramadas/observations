@@ -176,10 +176,21 @@ function replaceData(next){
 let TAPES=DATA.tapes,BLOGS=DATA.blogs;
 const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=id=>document.getElementById(id);
+/* Tape label: one line if it fits, otherwise two ruled lines, shrinking the pen for long titles */
+function wrapWords(text,max){const lines=[];let line='';for(const w of String(text||'').trim().split(/\s+/)){if(!line)line=w;else if((line+' '+w).length<=max)line+=' '+w;else{lines.push(line);line=w}}if(line)lines.push(line);return lines}
+function labelSVG(title){
+ const t=String(title||'').trim();
+ if(t.length<=34)return `<text class="lab" x="259" y="62" text-anchor="middle">${esc(t)}</text>`;
+ for(const [fs,max] of [[24,38],[21,44],[18,52]]){const l=wrapWords(t,max);if(l.length<=2)return `<text class="lab" text-anchor="middle" style="font-size:${fs}px"><tspan x="259" y="58">${esc(l[0])}</tspan><tspan x="259" y="100">${esc(l[1]||'')}</tspan></text>`}
+ const l=wrapWords(t,52);const rest=l.slice(1).join(' ');
+ return `<text class="lab" text-anchor="middle" style="font-size:18px"><tspan x="259" y="58">${esc(l[0])}</tspan><tspan x="259" y="100">${esc(rest.length>50?rest.slice(0,49).trimEnd()+'…':rest)}</tspan></text>`;
+}
+/* safety net: squeeze any label line that is still wider than the label */
+function fitLabels(root=document){root.querySelectorAll('text.lab').forEach(tx=>{const parts=tx.querySelectorAll('tspan');(parts.length?parts:[tx]).forEach(n=>{n.removeAttribute('textLength');try{if(n.getComputedTextLength()>440){n.setAttribute('textLength',440);n.setAttribute('lengthAdjust','spacingAndGlyphs')}}catch(e){}})})}
 function cassette(t){return `<svg viewBox="0 0 520 340" aria-hidden="true">
 <path d="M8 10 L512 6 L516 330 L12 334Z" fill="#a9cd7d" stroke="#1e1e1a" stroke-width="6" stroke-linejoin="round"/>
 <path d="M30 24 H488 V110 H30Z" fill="#ece7d4" stroke="#1e1e1a" stroke-width="3"/><path d="M30 76 H488" stroke="#555" stroke-width="2"/>
-<text class="lab" x="259" y="62" text-anchor="middle">${esc(t.t)}</text>
+${labelSVG(t.t)}
 <path d="M85 125 H440 Q452 125 452 140 V205 Q452 220 438 220 H90 Q76 220 76 205 V140 Q76 125 85 125Z" fill="#ece7d4" stroke="#1e1e1a" stroke-width="4"/>
 ${[[160,172],[360,172]].map(([x,y])=>`<g class="reel"><circle cx="${x}" cy="${y}" r="38" fill="#f3f1ea" stroke="#1e1e1a" stroke-width="4"/><circle cx="${x}" cy="${y}" r="7" fill="#1e1e1a"/>${[0,45,90,135].map(a=>`<line x1="${x}" y1="${y-30}" x2="${x}" y2="${y-14}" stroke="#1e1e1a" stroke-width="4" stroke-linecap="round" transform="rotate(${a} ${x} ${y})"/><line x1="${x}" y1="${y+30}" x2="${x}" y2="${y+14}" stroke="#1e1e1a" stroke-width="4" stroke-linecap="round" transform="rotate(${a} ${x} ${y})"/>`).join('')}</g>`).join('')}
 <rect x="222" y="152" width="76" height="42" fill="#a9cd7d" stroke="#1e1e1a" stroke-width="3"/><path d="M236 174h10M252 174h10M268 174h10" stroke="#1e1e1a" stroke-width="3"/>
@@ -191,13 +202,14 @@ const yearOf=t=>(String(t.d||'').match(/(\d{4})\s*$/)||[])[1]||'';
 function render(){
  const keys=[...new Set(TAPES.map(t=>t.m+'|'+yearOf(t)))];
  $('list').innerHTML=keys.map((key,i)=>{const [m,y]=key.split('|');return `<div class="month c${i%3}"><b>${esc(m)}</b>${y?`<span>${esc(y)}</span>`:''}</div><div class="grid">${TAPES.filter(t=>t.m+'|'+yearOf(t)==key).map(t=>`<button class="tape" data-n="${t.n}" aria-label="Play tape ${t.n}: ${esc(t.t)}">${cassette(t)}</button>`).join('')}</div>`}).join('');
+ fitLabels($('list'));
 }
 let timer,cur=null,playing=false,pos=0,lastFocus=null;
 function type(){clearInterval(timer);timer=setInterval(()=>{if(!playing)return;pos++;$('s-body').textContent=cur.b.slice(0,pos);if(pos>=cur.b.length){clearInterval(timer);playing=false;$('ins').classList.remove('spin');$('s-top').textContent="■ STOP · TAPE "+String(cur.n).padStart(3,'0')+" · "+cur.d}},38)}
 function open(n,push=true){
  cur=TAPES.find(t=>t.n==n);if(!cur)return;pos=0;playing=false;if(!$('scene').classList.contains('open'))lastFocus=document.activeElement;
  $('s-top').textContent="LOADING…";$('s-title').textContent=cur.t;$('s-kind').textContent="[ "+cur.k.toUpperCase()+" ]";$('s-body').textContent="";
- $('ins').innerHTML=cassette(cur);$('ins').classList.remove('in','spin');
+ $('ins').innerHTML=cassette(cur);fitLabels($('ins'));$('ins').classList.remove('in','spin');
  $('scene').classList.add('open');document.body.style.overflow='hidden';
  if(push)history.pushState({tape:+n},'','#'+String(n).padStart(3,'0'));
  setTimeout(()=>$('back').focus({preventScroll:true}),50);
@@ -333,6 +345,7 @@ $('ed-reset').onclick=()=>{if(!confirm('Clear browser-saved edits and reload the
 $('edfab').onclick=()=>{$('ed').hidden=false;buildEd()};$('ed-x').onclick=()=>{$('ed').hidden=true};
 (async()=>{let own=/[?&]edit\b/.test(location.search);try{const u=await window.claude?.use?.('user');if(u&&u.isOwner())own=true}catch(e){}if(own)$('edfab').hidden=false})();
 renderAll();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>fitLabels());
 loadPublished();
 const h=location.hash.replace('#','');if(/^\d+$/.test(h)){tab(true);open(+h,false);}else if(h==='blogs')tab(false);
 </script></body></html>
