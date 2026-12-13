@@ -73,3 +73,8 @@ Deploy the folder as a static site. No build command is required.
 ## small note
 
 `index.html` and `Observations.html` intentionally contain the same site so either file can be used as a standalone copy. Keep their editor logic in sync when making code changes.
+
+
+## Security
+
+The Firebase config in `Observations.html` is public by design. The page only checks the signed-in email in the browser, which anyone can bypass, so [`firestore.rules`](firestore.rules) enforces it on Firebase's side: everyone can read `sites/observations`, and only the owner's verified Google account can write it. Publish it in the Firebase console (Firestore Database → Rules → paste → Publish) or with `firebase deploy --only firestore:rules`.

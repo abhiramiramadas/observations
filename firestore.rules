@@ -1,0 +1,19 @@
+rules_version = '2';
+
+// Observations: the site reads one document (sites/observations). Only the owner, signed in
+// with Google, can publish changes to it. Everything else is closed.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /sites/observations {
+      allow read: if true;
+      allow write: if request.auth != null
+                   && request.auth.token.email == 'abhiramiramadas2004@gmail.com'
+                   && request.auth.token.email_verified == true;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
