@@ -78,3 +78,9 @@ Deploy the folder as a static site. No build command is required.
 ## Security
 
 The Firebase config in `Observations.html` is public by design. The page only checks the signed-in email in the browser, which anyone can bypass, so [`firestore.rules`](firestore.rules) enforces it on Firebase's side: everyone can read `sites/observations`, and only the owner's verified Google account can write it. Publish it in the Firebase console (Firestore Database → Rules → paste → Publish) or with `firebase deploy --only firestore:rules`.
+
+## What I learned
+
+**A website can have a hidden editor mode.** Adding `?edit` to the address opens an editor in the page itself. Drafts save to localStorage, and publishing writes to Firebase, allowed only for my account. No rebuild needed to post a note.
+
+More on [View Source](https://abhiramiramadas.github.io/view-source/projects/observations.html), where I explain the tech behind my projects in plain words.
