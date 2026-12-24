@@ -170,7 +170,8 @@ function withNewProjects(obj){if(!obj||obj.v>=2||!Array.isArray(obj.projects))re
 const firebaseEnabled=()=>FIREBASE_CONFIG.apiKey&&FIREBASE_CONFIG.projectId&&FIREBASE_CONFIG.appId;
 /* Tapes added straight to the repo ("repo":true) show up even when the live copy comes from Firebase:
    any the published list doesn't have yet go on top, numbered after the newest one. */
-function mergeRepoTapes(pub){const have=new Set(pub.map(t=>t.t));let n=Math.max(0,...pub.map(t=>+t.n||0));const add=DEFAULT_DATA.tapes.filter(t=>t.repo&&!have.has(t.t)).reverse().map(t=>({...clone(t),n:++n})).reverse();return [...add,...pub]}
+function applyLocks(list){const locks=new Map(DEFAULT_DATA.tapes.filter(t=>t.lock).map(t=>[t.t,t.lock]));return list.map(t=>locks.has(t.t)?{...t,b:'',lock:locks.get(t.t)}:t)}
+function mergeRepoTapes(pub){pub=applyLocks(pub);const have=new Set(pub.map(t=>t.t));let n=Math.max(0,...pub.map(t=>+t.n||0));const add=DEFAULT_DATA.tapes.filter(t=>t.repo&&!have.has(t.t)).reverse().map(t=>({...clone(t),n:++n})).reverse();return [...add,...pub]}
 function replaceData(next){
  if(!next||typeof next!=='object')return;
  next=withNewProjects(next);
