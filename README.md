@@ -4,6 +4,16 @@ A tiny personal site for blogs, observations, side quests and things that probab
 
 The site is deliberately simple: plain HTML, CSS and JavaScript, with a little Firebase behind the editor so new notes can be published without rebuilding the whole thing.
 
+## latest tape
+
+**[No.015 · Genius isn't goodness](https://abbyobservations.netlify.app/genius-isnt-goodness.html)** · 24 Dec 2026 · People
+
+> It's strange how learning about the private lives of people we admire can change how we see them. Rabindranath Tagore was a literary genius, but brilliance with words is not the same as moral brilliance. In 1883, at 22, he married Mrinalini Devi, who was around ten years old. "Those were different times" explains it. It doesn't put it beyond question.
+>
+> You can love someone's work without admiring their character. Being exceptionally talented at something doesn't make someone an exceptionally good person.
+
+[Read the whole tape →](https://abbyobservations.netlify.app/genius-isnt-goodness.html) · [Play all tapes on the TV →](https://abbyobservations.netlify.app/)
+
 ## what is here
 
 - **Blogs** for longer notes
